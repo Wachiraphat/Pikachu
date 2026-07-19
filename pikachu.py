@@ -1,11 +1,61 @@
-
 from tkinter import *
 from tkinter import messagebox
 from tkinter import ttk
 from tkinter.ttk import Combobox
 import sqlite3
+import os
  
- 
+def ebill_connect_database():
+    path = 'database/pikachu.db'
+    folder = os.path.dirname(path)
+    if folder and not os.path.exists(folder):
+        os.makedirs(folder)
+
+    conn = sqlite3.connect(path)
+    curr = conn.cursor()
+    curr.execute('PRAGMA foreign_keys = ON')
+    curr.execute('''
+        CREATE TABLE IF NOT EXISTS eprice (
+            type TEXT PRIMARY KEY,
+            ft REAL,
+            eprice REAL,
+            svfee REAL,
+            vat REAL
+        )
+    ''')
+    
+    curr.execute('''
+        CREATE TABLE IF NOT EXISTS electplus (
+            electname TEXT PRIMARY KEY,
+            epower REAL,
+            hour REAL,
+            day REAL
+        )
+    ''')
+    
+    curr.execute('''
+        CREATE TABLE IF NOT EXISTS history (
+            unit REAL,
+            ft REAL,
+            svfee REAL,
+            result REAL,
+            mount TEXT,
+            year TEXT
+        )
+    ''')
+    
+    curr.execute('SELECT COUNT(*) FROM eprice')
+    if curr.fetchone()[0] == 0:
+        curr.execute('''
+            INSERT INTO eprice (type, ft, eprice, svfee, vat) 
+            VALUES (?, ?, ?, ?, ?)
+        ''', ('unit', 0.0, 0.0, 38.22, 7.0))
+        
+    conn.commit()
+    return conn
+
+ebill_connect_database()
+
 def create_mainwindow():
     root = Tk()
     root.geometry('800x600')
@@ -98,7 +148,6 @@ def history(parent) :
     conn.close()
 
     for i, v in enumerate(electname):
-        # bind each column
         tree.insert('', END, values=(v[0], v[1], v[2], v[3], v[4], v[5]))
 
     tree.bind('<<TreeviewSelect>>', item_selected1)
@@ -124,8 +173,6 @@ def find_history(parent,findmount,findyear) :
 
     Combobox(page,values=mount,font='Tahoma 14 ',width=10,textvariable=findm).place(x=200,y=130)
     Entry(page,font='Tahoma 14 ',width=10,textvariable=findy).place(x=380,y=130)
-    # findm.set(find_m.get())
-    # findy.set(find_y.get())
     Label(page,text='ปี',font='Tahoma 14 bold',bg='#faca22').place(x=490,y=130)
 
     Button(page,image=serch,command=lambda:find_history(parent,findm.get(),findy.get())).place(x=530,y=130)
@@ -160,7 +207,6 @@ def find_history(parent,findmount,findyear) :
     conn.close()
 
     for i, v in enumerate(electname):
-        # bind each column
         tree.insert('', END, values=(v[0], v[1], v[2], v[3], v[4], v[5]))
 
     tree.bind('<<TreeviewSelect>>', item_selected1)
@@ -254,7 +300,6 @@ def history_page(parent):
         Button(page,text='ย้อนกลับ',font='Tahoma 14 bold',width=9,height=2,command=lambda:ceb(parent),bg='#EEDD82',fg='black').place(x=600,y=500)
  
 def call_bill(parent,uspy):
-    # global spy_paid
     conn = ebill_connect_database()
     curr = conn.cursor()
     sql = 'select * from eprice where type = ?'
@@ -313,17 +358,11 @@ def call_bill(parent,uspy):
     elif var_e[2] > 3 and var_e[2]>0 :
         paid = var_e[2]*ucal
            
-    # print(result)
-    # print(paid)
     spy_paid.set(paid)
-    # print(spy_paid.get())
-    # ceb(parent))
  
 def calculate_unit(parent):
     clear_frame(parent)
     find_unit()
-    # set_zerospy()
-    # cal_unit()
     
     page = Frame(parent,width=800, height=600, bg='#DDA0DD').place(x=0,y=0)
     Label(page,bg='white',width=13,height=4).place(x=0,y=0)
@@ -354,7 +393,6 @@ def calculate_unit(parent):
     tree.heading('electname', text='ชื่อเครื่องใช้ไฟฟ้า')
 
     tree.column('electname', width=710)
-    # tree.column("one", width=150)
     conn = ebill_connect_database()
     curr = conn.cursor()
     sql = 'SELECT * FROM electplus'
@@ -363,12 +401,9 @@ def calculate_unit(parent):
     conn.close()
 
     for i, v in enumerate(electname):
-        # bind each column
         tree.insert('', END, values=(v[0], v[1], v[2], v[3]))
 
     tree.bind('<<TreeviewSelect>>', item_selected)
-    # find_unit()
-
     return page
 
 
@@ -378,16 +413,8 @@ def find_unit():
     curr = conn.cursor()
     curr.execute(sql)
     e_varlue = curr.fetchall()
-    conn.close
-    # total = 0
-    # total_p = sum(i[1]for i in e_varlue)
-    # total_hr = sum(i[2]for i in e_varlue)
-    # total_day = sum(i[3]for i in e_varlue)
-    # result = ((total_p*total_hr)/1000)*total_day
-    # print(result)
-    # units.set(result)
+    conn.close()
 
-    # print(e_varlue[1][1])
     cal_result = 0
     uresult = 0
     for i in range(len(e_varlue)):
@@ -395,15 +422,6 @@ def find_unit():
         cal_result += uresult
     print(cal_result)
     units.set(cal_result)
-    # calculate_unit(root)
-    # result = [tuple(a * b / 100 for a, b in zip(x, y)) for x, y in zip(e_varlue, list[1:2])]
-    # for i in e_varlue :
-    #     e_varlue = list(i)
-    #     # result.append(i())
-    # total_p = sum(i[1]for i in e_varlue)
-    # total_hr = sum(i[2]for i in e_varlue)
-    # total_d = 
-    # print(e_varlue)
 
 def item_selected(event: Event):
     tree = event.widget
@@ -420,9 +438,7 @@ def item_selected(event: Event):
 def delete_record(item):
     answer = messagebox.askyesno('Confirm?', f'Confirm to delete {item[0]} ?')
     if answer:
-
         sql= '''DELETE FROM electplus WHERE electname = ?'''
-
         conn = ebill_connect_database()
         curr = conn.cursor()
         curr.execute(sql,[item[0]])
@@ -430,17 +446,13 @@ def delete_record(item):
         conn.close()
         row_effect = curr.rowcount
 
-
         calculate_unit(root)
-
         messagebox.showinfo('Deleting Process', f'{row_effect} items are delate' )
 
 def unit_delete_all():
     answer = messagebox.askyesno('Confirm?', f'Do you want to delete all records?')
     if answer :
-
         sql= '''DELETE FROM electplus'''
-
         conn = ebill_connect_database()
         curr = conn.cursor()
         curr.execute(sql)
@@ -465,9 +477,7 @@ def item_selected1(event: Event):
 def delete_record1(item):
     answer = messagebox.askyesno('Confirm?', f'Confirm to delete {item[0]} ?')
     if answer:
-
         sql= '''DELETE FROM history WHERE (unit,ft,svfee,result,mount,year) =(?,?,?,?,?,?)'''
-
         conn = ebill_connect_database()
         curr = conn.cursor()
         curr.execute(sql,[item[0],item[1],item[2],item[3],item[4],item[5]])
@@ -475,17 +485,13 @@ def delete_record1(item):
         conn.close()
         row_effect = curr.rowcount
 
-
         history(root)
-
         messagebox.showinfo('Deleting Process', f'{row_effect} items are delate' )
 
 def unit_delete_all1():
     answer = messagebox.askyesno('Confirm?', f'Do you want to delete all records?')
     if answer :
-
         sql= '''DELETE FROM history'''
-
         conn = ebill_connect_database()
         curr = conn.cursor()
         curr.execute(sql)
@@ -498,9 +504,7 @@ def unit_delete_all1():
 def unit_delete_all2():
     answer = messagebox.askyesno('Confirm?', f'Do you want to delete all records?')
     if answer :
- 
         sql= '''DELETE FROM history WHERE mount = ? and year = ?'''
- 
         conn = ebill_connect_database()
         curr = conn.cursor()
         curr.execute(sql,[findm.get(),findy.get()])
@@ -550,25 +554,20 @@ def cep(parent):
     Button(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep3(parent)).place(x=400,y=130)
     Button(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep4(parent)).place(x=570,y=130)
  
-   
     Label(page,text='กำลังไฟฟ้า',font='Tahoma 14 bold',bg='#f7c522').place(x=195,y=190)
     Label(page,text='กระแสไฟฟ้า',font='Tahoma 14 bold',bg='#f3bc21').place(x=185,y=250)
     Label(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#f0b720').place(x=170,y=310)
     Label(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#eeaf22').place(x=170,y=370)
-    # Label(page,text='ต้องชำระทั้งสิ้น',font='Tahoma 14 bold',bg='pink').place(x=165,y=430)
  
     Entry(page,font='Tahoma 14 ',width=25,state='readonly').place(x=300,y=190)
     Entry(page,font='Tahoma 14 ',width=25,state='readonly').place(x=300,y=250)
     Entry(page,font='Tahoma 14 ',width=25,state='readonly').place(x=300,y=310)
     Entry(page,font='Tahoma 14 ',width=25,state='readonly').place(x=300,y=370)
-    # Entry(page,font='Tahoma 14 ',width=25).place(x=300,y=430)
- 
    
     Label(page,text='บาท/ยูนิต',font='Tahoma 14 bold',bg='#f7c522').place(x=560,y=190)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f3bc21').place(x=560,y=250)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f0b720').place(x=560,y=310)
     Label(page,text='ร้อยละ',font='Tahoma 14 bold',bg='#eeaf22').place(x=560,y=370)
-    # Label(page,text='บาท',font='Tahoma 14 bold',bg='pink').place(x=560,y=430)
  
     Button(page,text='คำนวณ',font='Tahoma 14 bold',width=21,height=2,bg='#EEDD82',fg='black').place(x=300,y=500)
     Button(page,text='ล้างค่า',font='Tahoma 14 bold',width=15,height=2,bg='#EEDD82',fg='black').place(x=580,y=500)
@@ -598,7 +597,6 @@ def cep1(parent):
     Button(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep3(parent)).place(x=400,y=130)
     Button(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep4(parent)).place(x=570,y=130)
  
-   
     Label(page,text='กำลังไฟฟ้า',font='Tahoma 14 bold',bg='#f7c522').place(x=195,y=190)
     Label(page,text='กระแสไฟฟ้า',font='Tahoma 14 bold',bg='#f3bc21').place(x=185,y=250)
     Label(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#f0b720').place(x=170,y=310)
@@ -617,7 +615,6 @@ def cep1(parent):
     Button(page,text='คำนวณ',font='Tahoma 14 bold',width=21,height=2,command=cal_power,bg='#EEDD82',fg='black').place(x=300,y=500)
     Button(page,text='ล้างค่า',font='Tahoma 14 bold',width=15,height=2,command=spy_setzero,bg='#EEDD82',fg='black').place(x=580,y=500)
  
-   
 def spy_setzero():
     spy_p.set(0)
     spy_v.set(0)
@@ -630,7 +627,6 @@ def cal_power():
     resoult = i_var*v_var
     spy_p.set(resoult)
    
- 
 def cep2(parent):
     clear_frame(parent)
     spy_setzero()
@@ -653,7 +649,6 @@ def cep2(parent):
     Button(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep3(parent)).place(x=400,y=130)
     Button(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep4(parent)).place(x=570,y=130)
  
-   
     Label(page,text='กำลังไฟฟ้า',font='Tahoma 14 bold',bg='#f7c522').place(x=195,y=190)
     Label(page,text='กระแสไฟฟ้า',font='Tahoma 14 bold',bg='#f3bc21').place(x=185,y=250)
     Label(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#f0b720').place(x=170,y=310)
@@ -664,7 +659,6 @@ def cep2(parent):
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_v,bg='#FFDAB9',validate='key',vcmd=vcmd).place(x=300,y=310)
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_r,bg='#FFDAB9',validate='key',vcmd=vcmd).place(x=300,y=370)
  
-   
     Label(page,text='บาท/ยูนิต',font='Tahoma 14 bold',bg='#f7c522').place(x=560,y=190)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f3bc21').place(x=560,y=250)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f0b720').place(x=560,y=310)
@@ -674,12 +668,12 @@ def cep2(parent):
     Button(page,text='ล้างค่า',font='Tahoma 14 bold',width=15,height=2,command=spy_setzero,bg='#EEDD82',fg='black').place(x=580,y=500)
  
 def cal_i():
-    if spy_p.get == '0':
+    if spy_p.get() == '0':
         v_var = float(spy_v.get())
         r_var = float(spy_r.get())
         resoult = v_var/r_var
         spy_i.set(resoult)
-    elif spy_r=='0':
+    elif spy_r.get() =='0':
         p_var = float(spy_p.get())
         v_var = float(spy_v.get())
         resoult = p_var/v_var
@@ -711,7 +705,6 @@ def cep3(parent):
     Button(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#CC6600',command=lambda:cep3(parent)).place(x=400,y=130)
     Button(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep4(parent)).place(x=570,y=130)
  
-   
     Label(page,text='กำลังไฟฟ้า',font='Tahoma 14 bold',bg='#f7c522').place(x=195,y=190)
     Label(page,text='กระแสไฟฟ้า',font='Tahoma 14 bold',bg='#f3bc21').place(x=185,y=250)
     Label(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#f0b720').place(x=170,y=310)
@@ -722,7 +715,6 @@ def cep3(parent):
     Entry(page,font='Tahoma 14 ',width=25,state='readonly',textvariable=spy_v,validate='key',vcmd=vcmd).place(x=300,y=310)
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_r,bg='#FFDAB9',validate='key',vcmd=vcmd).place(x=300,y=370)
  
-   
     Label(page,text='บาท/ยูนิต',font='Tahoma 14 bold',bg='#f7c522').place(x=560,y=190)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f3bc21').place(x=560,y=250)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f0b720').place(x=560,y=310)
@@ -732,12 +724,12 @@ def cep3(parent):
     Button(page,text='ล้างค่า',font='Tahoma 14 bold',width=15,height=2,command=spy_setzero,bg='#EEDD82',fg='black').place(x=580,y=500)
  
 def cal_v():
-    if spy_p.get == '0':
+    if spy_p.get() == '0':
         i_var = float(spy_i.get())
         r_var = float(spy_r.get())
         resoult = i_var*r_var
         spy_v.set(resoult)
-    elif spy_r =='0':
+    elif spy_r.get() =='0':
         p_var = float(spy_p.get())
         i_var = float(spy_i.get())
         resoult = p_var/i_var
@@ -768,7 +760,6 @@ def cep4(parent):
     Button(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#FF8C00',command=lambda:cep3(parent)).place(x=400,y=130)
     Button(page,text='ความต้านทาน',font='Tahoma 14 bold',bg='#CC6600',command=lambda:cep4(parent)).place(x=570,y=130)
  
-   
     Label(page,text='กำลังไฟฟ้า',font='Tahoma 14 bold',bg='#f7c522').place(x=195,y=190)
     Label(page,text='กระแสไฟฟ้า',font='Tahoma 14 bold',bg='#f3bc21').place(x=185,y=250)
     Label(page,text='ความต่างศักดิ์',font='Tahoma 14 bold',bg='#f0b720').place(x=170,y=310)
@@ -779,7 +770,6 @@ def cep4(parent):
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_v,bg='#FFDAB9',validate='key',vcmd=vcmd).place(x=300,y=310)
     Entry(page,font='Tahoma 14 ',width=25,state='readonly',textvariable=spy_r,validate='key',vcmd=vcmd).place(x=300,y=370)
  
-   
     Label(page,text='บาท/ยูนิต',font='Tahoma 14 bold',bg='#f7c522').place(x=560,y=190)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f3bc21').place(x=560,y=250)
     Label(page,text='บาท',font='Tahoma 14 bold',bg='#f0b720').place(x=560,y=310)
@@ -815,25 +805,19 @@ def eplus_page(parent):
     Label(page,text='เวลาที่ใช้เครื่องใช้ไฟฟ้า',font='Tahoma 14 bold',bg='#f2bb22').place(x=320,y=260)
     Label(page,text='ประมาณ',font='Tahoma 14 bold',bg='#efb621').place(x=210,y=320)
     Label(page,text='เป็นเวลา',font='Tahoma 14 bold',bg='#ecad22').place(x=210,y=380)
-    # Label(page,text='จำนวน',font='Tahoma 14 bold',bg='#FFDEAD').place(x=222,y=440)
  
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_ename).place(x=300,y=140)
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_epow,validate='key',vcmd=vcmd).place(x=300,y=200)
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_hour,validate='key',vcmd=vcmd).place(x=300,y=320)
     Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_day,validate='key',vcmd=vcmd).place(x=300,y=380)
-    # Entry(page,font='Tahoma 14 ',width=25,textvariable=spy_amount).place(x=300,y=440)
- 
-   
 
     Label(page,text='วัตต์ (w)',font='Tahoma 14 bold',bg='#f7c321').place(x=560,y=200)
     Label(page,text='ชั่วโมง/วัน',font='Tahoma 14 bold',bg='#efb621').place(x=560,y=320)
     Label(page,text='วัน',font='Tahoma 14 bold',bg='#ecad22').place(x=560,y=380)
-    # Label(page,text='เครื่อง',font='Tahoma 14 bold',bg='#FFDEAD').place(x=560,y=440)
  
     Button(page,text='เพิ่ม',font='Tahoma 14 bold',width=28,height=2,command=lambda:unit_connect_database(parent),bg='#EEDD82',fg='black').place(x=240,y=500)
     Button(page,text='ย้อนกลับ',font='Tahoma 14 bold',width=9,height=2,command=lambda:calculate_unit(parent),bg='#EEDD82',fg='black').place(x=600,y=500)
     
- 
 def unit_connect_database(parent):
     if spy_ename.get() =="":
         messagebox.showwarning("Admin","กรุณากรอกชื่อก่อน.")
@@ -843,8 +827,6 @@ def unit_connect_database(parent):
         messagebox.showwarning("Admin","กรุณากรอกเวลาประมาณก่อน.")
     elif spy_day.get() =="":
         messagebox.showwarning("Admin","กรุณากรอกเป็นเวลาก่อน.")
-    # elif spy_amount.get() =="":
-    #     messagebox.showwarning("Admin","กรุณากรอกจำนวนก่อน")
     
     else :
         path = 'database/pikachu.db'
@@ -861,18 +843,8 @@ def unit_connect_database(parent):
         spy_epow.set('')
         spy_hour.set('')
         spy_day.set('')
-        # spy_amount.set('')
         calculate_unit(parent)
     
-    return conn
- 
-def ebill_connect_database():
-    path = 'database/pikachu.db'
-    conn = sqlite3.connect(path)
-    # sql = 'create table if not exists visitors (cid TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, check_in_date TEXT NOT NULL)'
-    # curr = conn.cursor()
-    # curr.execute()
-    conn.commit()
     return conn
  
 def set_uspy():
@@ -887,8 +859,6 @@ def set_uspy():
     spy_epr.set(unit_set[2])
     spy_svfee.set(unit_set[3])
     spy_vat.set(unit_set[4])
-    # print(unit_set[2])
- 
  
 def setting_page(parent):
     clear_frame(parent)
@@ -1009,8 +979,6 @@ def delete_one():
     equa.set(result)
     express = result
  
- 
- 
 def clear_frame(frame):
     for widgets in frame.winfo_children():
         widgets.destroy()
@@ -1020,7 +988,6 @@ def MoneyValidation(S):
         return True
     root.bell()
     return False
-
 
 img = PhotoImage(file='image/electric.png').subsample(8)
 img2 = PhotoImage(file='image/electric.png').subsample(1)
@@ -1037,7 +1004,6 @@ pikachu4 = PhotoImage(file='image/pika4.png').subsample(5)
 serch = PhotoImage(file='image/serch.png').subsample(23)
 
 main = main_page(root)
-# main = create_frame(root)
 spy_mount = StringVar()
 spy_year = StringVar()
 units = StringVar()
